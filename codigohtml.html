@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto Conecta Parques | Gestión Inteligente de Espacios Públicos</title>
+    <!-- Tailwind CSS para diseño responsivo y sistema 60-30-10 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons para iconografía limpia y accesible -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Enlace a la hoja de estilos externa -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Regla 60-30-10 estricta
+                        brand: {
+                            white: '#FFFFFF',      // 60% Principal
+                            grayLight: '#F3F4F6',  // 30% Secundario claro
+                            grayMid: '#E5E7EB',    // 30% Bordes y separadores
+                            grayDark: '#1F2937',   // 30% Texto alto contraste
+                            grayMuted: '#4B5563',  // 30% Texto secundario
+                            green: '#10B981',      // 10% Acento esmeralda vibrante
+                            greenDark: '#059669',  // 10% Hover esmeralda
+                            greenLight: '#D1FAE5', // 10% Fondo suave esmeralda
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-white text-gray-800 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- =====================================================================
+         BARRA SUPERIOR DE ADAPTACIÓN DE SEGMENTO (PÚBLICO OBJETIVO)
+         ===================================================================== -->
+    <div class="bg-gray-100 border-b border-gray-200 py-2 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 text-gray-700 font-medium">
+                <i class="ph-fill ph-users-three text-emerald-600 text-lg"></i>
+                <span>Adapta la plataforma a tu perfil:</span>
+            </div>
+            
+            <!-- Selector interactivo de los 3 segmentos -->
+            <div class="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Selector de perfil de usuario">
+                <button onclick="setSegment('facil')" id="seg-btn-facil"
+                    class="segment-btn px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 bg-white text-gray-700 border border-gray-300 hover:border-emerald-500">
+                    <i class="ph-bold ph-hand-heart text-emerald-600"></i>
+                    <span>1. Vecino (Modo Fácil)</span>
+                </button>
+                <button onclick="setSegment('tech')" id="seg-btn-tech"
+                    class="segment-btn px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 bg-white text-gray-700 border border-gray-300 hover:border-emerald-500">
+                    <i class="ph-bold ph-lightning text-emerald-600"></i>
+                    <span>2. Vecino Tech (Ágil)</span>
+                </button>
+                <button onclick="setSegment('visitante')" id="seg-btn-visitante"
+                    class="segment-btn px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 bg-white text-gray-700 border border-gray-300 hover:border-emerald-500">
+                    <i class="ph-bold ph-identification-card text-emerald-600"></i>
+                    <span>3. Otro Distrito (Visitante)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banner de ayuda contextual (Visible automáticamente en Modo Fácil - Segmento 1) -->
+    <div id="helper-banner" class="helper-banner hidden bg-emerald-50 border-b border-emerald-200 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-gray-800">
+                <div class="bg-emerald-500 text-white p-2 rounded-xl shrink-0">
+                    <i class="ph-bold ph-info text-2xl"></i>
+                </div>
+                <p class="font-medium">
+                    <strong>Modo Fácil Activado:</strong> Hemos agrandado los botones y textos para tu comodidad. ¿Necesitas ayuda paso a paso?
+                </p>
+            </div>
+            <button onclick="openManualModal('facil')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-xl shadow-sm shrink-0 transition">
+                Ver Guía Visual Paso a Paso
+            </button>
+        </div>
+    </div>
+
+    <!-- Banner de aviso para Visitantes (Visible automáticamente en Modo Visitante - Segmento 3) -->
+    <div id="visitor-notice" class="visitor-notice hidden bg-gray-800 text-white px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-sm">
+            <div class="flex items-center gap-2">
+                <i class="ph-fill ph-shield-check text-emerald-400 text-xl shrink-0"></i>
+                <span><strong>Acceso para Otros Distritos:</strong> Puedes reservar parques y talleres vinculando el DNI/Código de un <strong>familiar residente</strong>.</span>
+            </div>
+            <button onclick="openAuthModal('register', true)" class="text-emerald-400 hover:text-emerald-300 underline font-semibold shrink-0">
+                Vincular familiar ahora &rarr;
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         NAVEGACIÓN PRINCIPAL (60% Blanco, 30% Gris, 10% Verde)
+         ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 sm:h-20">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-md group-hover:bg-emerald-600 transition">
+                        <i class="ph-fill ph-tree text-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-lg sm:text-xl tracking-tight text-gray-900 block leading-none">Conecta Parques</span>
+                        <span class="text-xs font-medium text-gray-500">Municipalidad &bull; Lima, Perú</span>
+                    </div>
+                </a>
+
+                <!-- Enlaces de Navegación Desktop -->
+                <nav class="hidden lg:flex items-center gap-6 font-medium text-gray-600">
+                    <a href="#mapa-section" class="hover:text-emerald-600 transition flex items-center gap-1.5">
+                        <i class="ph ph-map-pin text-lg"></i> Mapa y Lugares
+                    </a>
+                    <a href="#reserva-section" class="hover:text-emerald-600 transition flex items-center gap-1.5">
+                        <i class="ph ph-calendar-check text-lg"></i> Reserva Didáctica
+                    </a>
+                    <a href="#rutinas-section" class="hover:text-emerald-600 transition flex items-center gap-1.5">
+                        <i class="ph ph-barbell text-lg"></i> Rutinas Avanzadas
+                    </a>
+                    <button onclick="openManualModal()" class="text-gray-700 bg-gray-100 hover:bg-gray-200 px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 font-semibold">
+                        <i class="ph-fill ph-book-open-text text-emerald-600 text-lg"></i> Manual de Usuario
+                    </button>
+                </nav>
+
+                <!-- Botones de Sesión / Perfil -->
+                <div class="flex items-center gap-2 sm:gap-3" id="auth-header-controls">
+                    <button onclick="openAuthModal('login')" class="adaptive-btn text-gray-700 hover:bg-gray-100 font-semibold px-3.5 py-2 rounded-xl border border-gray-300 transition text-sm">
+                        Iniciar Sesión
+                    </button>
+                    <button onclick="openAuthModal('register')" class="adaptive-btn bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-4 py-2 rounded-xl shadow-sm transition text-sm flex items-center gap-1.5">
+                        <i class="ph-bold ph-user-plus"></i>
+                        <span>Registrarse</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navegación Móvil Rápida -->
+        <div class="lg:hidden flex justify-around border-t border-gray-200 bg-gray-50 py-2 px-2 text-xs font-medium text-gray-700">
+            <a href="#mapa-section" class="flex flex-col items-center gap-0.5 hover:text-emerald-600">
+                <i class="ph-bold ph-map-pin text-lg text-emerald-600"></i> Mapa
+            </a>
+            <a href="#reserva-section" class="flex flex-col items-center gap-0.5 hover:text-emerald-600">
+                <i class="ph-bold ph-calendar-check text-lg text-emerald-600"></i> Reservar
+            </a>
+            <a href="#rutinas-section" class="flex flex-col items-center gap-0.5 hover:text-emerald-600">
+                <i class="ph-bold ph-barbell text-lg text-emerald-600"></i> Rutinas
+            </a>
+            <button onclick="openManualModal()" class="flex flex-col items-center gap-0.5 hover:text-emerald-600">
+                <i class="ph-bold ph-question text-lg text-emerald-600"></i> Manual
+            </button>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         SECCIÓN HERO (PRESENTACIÓN LIMPIA 60% BLANCO / 30% GRIS / 10% VERDE)
+         ===================================================================== -->
+    <section class="bg-white py-10 sm:py-16 border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <!-- Columna Izquierda: Propuesta de Valor -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex items-center gap-2 bg-gray-100 border border-gray-200 px-3.5 py-1.5 rounded-full text-sm font-medium text-gray-700">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span>Plataforma Vecinal Oficial &bull; Inclusiva y Digital</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight leading-tight">
+                        Tus parques, canchas y talleres municipales <span class="text-emerald-600">a un solo clic.</span>
+                    </h1>
+
+                    <p class="text-base sm:text-lg text-gray-600 leading-relaxed max-w-2xl">
+                        Diseñado para todos: reserva espacios deportivos de forma didáctica, sigue rutinas de entrenamiento al aire libre o gestiona permisos de visita para familiares de otros distritos.
+                    </p>
+
+                    <!-- Botones principales de acción -->
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <a href="#reserva-section" class="adaptive-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition flex items-center gap-2">
+                            <i class="ph-bold ph-calendar-plus text-xl"></i>
+                            <span>Reservar Espacio Ahora</span>
+                        </a>
+                        <button onclick="openManualModal()" class="adaptive-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-6 py-3.5 rounded-xl border border-gray-300 transition flex items-center gap-2">
+                            <i class="ph-bold ph-book-open text-xl text-emerald-600"></i>
+                            <span>¿Cómo funciona? (Manual)</span>
+                        </button>
+                    </div>
+
+                    <!-- Indicadores rápidos -->
+                    <div class="grid grid-cols-3 gap-4 pt-4 border-t border-gray-200">
+                        <div>
+                            <p class="text-2xl sm:text-3xl font-extrabold text-gray-900">12+</p>
+                            <p class="text-xs sm:text-sm text-gray-500">Parques y Recintos</p>
+                        </div>
+                        <div>
+                            <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600">S/ 10+</p>
+                            <p class="text-xs sm:text-sm text-gray-500">Tarifas Accesibles</p>
+                        </div>
+                        <div>
+                            <p class="text-2xl sm:text-3xl font-extrabold text-gray-900">QR</p>
+                            <p class="text-xs sm:text-sm text-gray-500">Pase Pagado al Instante</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Tarjeta Interactiva de Estado / Resumen del Usuario -->
+                <div class="lg:col-span-5">
+                    <div class="adaptive-card bg-gray-100 border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Tu Panel Rápido</span>
+                            <span id="current-mode-badge" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                                Perfil: Vecino Tech
+                            </span>
+                        </div>
+
+                        <!-- Estado de sesión dinámico -->
+                        <div id="hero-user-status" class="bg-white rounded-xl p-5 border border-gray-200 space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200">
+                                    <i class="ph-bold ph-user text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-900">Modo Invitado</h3>
+                                    <p class="text-xs text-gray-500">Regístrate en 30 segundos para reservar</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 pt-2">
+                                <button onclick="openAuthModal('register')" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-lg transition text-center">
+                                    Crear Cuenta
+                                </button>
+                                <button onclick="openAuthModal('register', true)" class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-lg border border-gray-300 transition text-center">
+                                    Soy de Otro Distrito
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Accesos directos según necesidad -->
+                        <div class="space-y-2.5">
+                            <p class="text-xs font-semibold text-gray-600 uppercase">Accesos Directos:</p>
+                            <a href="#mapa-section" class="flex items-center justify-between bg-white hover:border-emerald-500 p-3.5 rounded-xl border border-gray-200 transition group">
+                                <div class="flex items-center gap-3">
+                                    <i class="ph-fill ph-map-trifold text-emerald-600 text-xl"></i>
+                                    <span class="font-medium text-sm text-gray-800">Explorar Mapa de Parques</span>
+                                </div>
+                                <i class="ph-bold ph-caret-right text-gray-400 group-hover:text-emerald-600"></i>
+                            </a>
+                            <a href="#rutinas-section" class="flex items-center justify-between bg-white hover:border-emerald-500 p-3.5 rounded-xl border border-gray-200 transition group">
+                                <div class="flex items-center gap-3">
+                                    <i class="ph-fill ph-sneaker-move text-emerald-600 text-xl"></i>
+                                    <span class="font-medium text-sm text-gray-800">Rutinas Deportivas con Cronómetro</span>
+                                </div>
+                                <i class="ph-bold ph-caret-right text-gray-400 group-hover:text-emerald-600"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 1: MAPA INTERACTIVO DE LUGARES Y ACTIVIDADES MUNICIPALES
+         ===================================================================== -->
+    <section id="mapa-section" class="bg-gray-100 py-14 sm:py-20 border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <!-- Encabezado de Sección -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <span class="text-emerald-600 font-bold text-sm uppercase tracking-wider">Explora tu Distrito</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-gray-900 mt-1">Mapa de Parques y Actividades</h2>
+                    <p class="text-gray-600 mt-2 max-w-2xl">
+                        Filtra por categoría y haz clic en cualquier marcador del mapa o tarjeta para ver horarios, aforo en tiempo real y reservar tu espacio.
+                    </p>
+                </div>
+
+                <!-- Filtros por Categoría -->
+                <div class="flex flex-wrap gap-2" id="map-filters">
+                    <button onclick="filterPlaces('todos')" data-cat="todos" class="map-filter-btn active bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm transition">
+                        Todos (8)
+                    </button>
+                    <button onclick="filterPlaces('zonal')" data-cat="zonal" class="map-filter-btn bg-white text-gray-700 hover:bg-gray-50 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">
+                        Parques Zonales
+                    </button>
+                    <button onclick="filterPlaces('deportivo')" data-cat="deportivo" class="map-filter-btn bg-white text-gray-700 hover:bg-gray-50 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">
+                        Espacios Deportivos
+                    </button>
+                    <button onclick="filterPlaces('verde')" data-cat="verde" class="map-filter-btn bg-white text-gray-700 hover:bg-gray-50 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">
+                        Áreas Verdes
+                    </button>
+                    <button onclick="filterPlaces('actividad')" data-cat="actividad" class="map-filter-btn bg-white text-gray-700 hover:bg-gray-50 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">
+                        Actividades Municipales
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenedor Principal: Mapa Vectorial Interactivo + Lista Lateral -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Mapa Interactivo Vectorial (7 columnas) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                            <i class="ph-fill ph-navigation-arrow text-emerald-600"></i>
+                            <span>Plano Urbano Interactivo &bull; Sector Central</span>
+                        </div>
+                        <span class="text-xs text-gray-500">Haz clic en un pin verde</span>
+                    </div>
+
+                    <!-- Canvas SVG del Mapa Urbano -->
+                    <div class="relative w-full aspect-[16/11] bg-gray-100 select-none overflow-hidden" id="interactive-map-container">
+                        <svg viewBox="0 0 800 550" class="w-full h-full object-cover" aria-label="Mapa interactivo de parques del distrito">
+                            <!-- Fondo base gris muy claro -->
+                            <rect width="800" height="550" fill="#F9FAFB" />
+                            
+                            <!-- Manzanas urbanas (Gris suave) -->
+                            <g fill="#E5E7EB" stroke="#D1D5DB" stroke-width="1">
+                                <rect x="40" y="40" width="160" height="110" rx="8" />
+                                <rect x="240" y="40" width="210" height="110" rx="8" />
+                                <rect x="490" y="40" width="270" height="110" rx="8" />
+                                
+                                <rect x="40" y="190" width="160" height="150" rx="8" />
+                                <rect x="490" y="190" width="270" height="150" rx="8" />
+                                
+                                <rect x="40" y="380" width="160" height="130" rx="8" />
+                                <rect x="240" y="380" width="210" height="130" rx="8" />
+                                <rect x="490" y="380" width="270" height="130" rx="8" />
+                            </g>
+
+                            <!-- Pulmón Verde Central (Parque Zonal Principal) -->
+                            <rect x="240" y="190" width="210" height="150" rx="16" fill="#D1FAE5" stroke="#10B981" stroke-width="2" />
+                            
+                            <!-- Áreas verdes secundarias -->
+                            <rect x="60" y="210" width="120" height="110" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5" />
+                            <rect x="520" y="400" width="210" height="90" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5" />
+
+                            <!-- Avenidas Principales (Blanco con líneas guía grises) -->
+                            <g stroke="#FFFFFF" stroke-width="22">
+                                <line x1="0" y1="170" x2="800" y2="170" />
+                                <line x1="0" y1="360" x2="800" y2="360" />
+                                <line x1="220" y1="0" x2="220" y2="550" />
+                                <line x1="470" y1="0" x2="470" y2="550" />
+                            </g>
+                            <g stroke="#9CA3AF" stroke-width="1" stroke-dasharray="6,6">
+                                <line x1="0" y1="170" x2="800" y2="170" />
+                                <line x1="0" y1="360" x2="800" y2="360" />
+                                <line x1="220" y1="0" x2="220" y2="550" />
+                                <line x1="470" y1="0" x2="470" y2="550" />
+                            </g>
+
+                            <!-- Etiquetas de Avenidas -->
+                            <text x="580" y="166" fill="#6B7280" font-size="11" font-weight="600">AV. LOS PARQUES</text>
+                            <text x="580" y="356" fill="#6B7280" font-size="11" font-weight="600">AV. DEPORTE Y SALUD</text>
+                            <text x="216" y="100" fill="#6B7280" font-size="11" font-weight="600" transform="rotate(-90 216,100)">JR. ECOLÓGICO</text>
+                            <text x="466" y="100" fill="#6B7280" font-size="11" font-weight="600" transform="rotate(-90 466,100)">AV. MUNICIPAL</text>
+                        </svg>
+
+                        <!-- Capa HTML de Marcadores Interactivos sobre el SVG -->
+                        <div id="map-pins-layer" class="absolute inset-0">
+                            <!-- Los pines se renderizan dinámicamente con JS -->
+                        </div>
+                    </div>
+
+                    <!-- Panel de Detalle del Lugar Seleccionado -->
+                    <div id="selected-place-detail" class="p-5 bg-white border-t border-gray-200">
+                        <!-- Se actualiza dinámicamente al seleccionar un pin -->
+                    </div>
+                </div>
+
+                <!-- Lista de Lugares y Actividades (5 columnas) -->
+                <div class="lg:col-span-5 space-y-3 max-h-[650px] overflow-y-auto pr-1" id="places-list-container">
+                    <!-- Las tarjetas se generan vía JS -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 2: RESERVA DIDÁCTICA PASO A PASO (WIZARD EN 4 PASOS)
+         ===================================================================== -->
+    <section id="reserva-section" class="bg-white py-14 sm:py-20 border-b border-gray-200">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="text-emerald-600 font-bold text-sm uppercase tracking-wider">Fácil, Claro y Rápido</span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-gray-900 mt-1">Reserva Didáctica en 3 Pasos</h2>
+                <p class="text-gray-600 mt-2">
+                    Sigue las indicaciones paso a paso. Al finalizar obtendrás tu Pase QR oficial pagado para ingresar sin colas.
+                </p>
+            </div>
+
+            <!-- Indicador Visual de Progreso (Stepper) -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between relative">
+                    <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gray-200 -z-10"></div>
+                    <div id="stepper-progress-bar" class="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-emerald-500 transition-all duration-300 -z-10" style="width: 0%;"></div>
+
+                    <!-- Paso 1 -->
+                    <div class="flex flex-col items-center bg-white px-2">
+                        <div id="step-circle-1" class="w-10 h-10 rounded-full bg-emerald-500 text-white font-bold flex items-center justify-center shadow-sm transition">1</div>
+                        <span class="text-xs sm:text-sm font-bold text-gray-900 mt-1.5 text-center">Espacio y Tarifa</span>
+                    </div>
+
+                    <!-- Paso 2 -->
+                    <div class="flex flex-col items-center bg-white px-2">
+                        <div id="step-circle-2" class="w-10 h-10 rounded-full bg-gray-200 text-gray-600 font-bold flex items-center justify-center transition">2</div>
+                        <span class="text-xs sm:text-sm font-semibold text-gray-500 mt-1.5 text-center" id="step-label-2">Fecha y Hora</span>
+                    </div>
+
+                    <!-- Paso 3 -->
+                    <div class="flex flex-col items-center bg-white px-2">
+                        <div id="step-circle-3" class="w-10 h-10 rounded-full bg-gray-200 text-gray-600 font-bold flex items-center justify-center transition">3</div>
+                        <span class="text-xs sm:text-sm font-semibold text-gray-500 mt-1.5 text-center" id="step-label-3">Pago Seguro</span>
+                    </div>
+
+                    <!-- Paso 4 -->
+                    <div class="flex flex-col items-center bg-white px-2">
+                        <div id="step-circle-4" class="w-10 h-10 rounded-full bg-gray-200 text-gray-600 font-bold flex items-center justify-center transition">4</div>
+                        <span class="text-xs sm:text-sm font-semibold text-gray-500 mt-1.5 text-center" id="step-label-4">Pase QR Pagado</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Caja Contenedora del Asistente de Reserva -->
+            <div class="adaptive-card bg-gray-100 border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+                
+                <!-- Alerta de Validación Didáctica (Oculta por defecto) -->
+                <div id="booking-validation-alert" class="hidden mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl">
+                    <div class="flex items-start gap-3">
+                        <i class="ph-fill ph-warning-circle text-red-600 text-2xl shrink-0 mt-0.5"></i>
+                        <div>
+                            <h4 class="font-bold text-red-900 text-sm sm:text-base">Falta completar información importante:</h4>
+                            <p id="booking-validation-msg" class="text-red-700 text-sm mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PASO 1: SELECCIONAR LUGAR O ACTIVIDAD Y TARIFA -->
+                <div id="booking-step-1" class="space-y-6">
+                    <div class="bg-white p-4 rounded-xl border border-gray-200 flex items-center gap-3">
+                        <i class="ph-fill ph-lightbulb text-emerald-600 text-2xl shrink-0"></i>
+                        <p class="text-sm text-gray-700">
+                            <strong>Guía Paso 1:</strong> Selecciona el parque, cancha o taller municipal. Verás la tarifa oficial en Soles (S/) antes de continuar.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="booking-place-select" class="block text-sm font-bold text-gray-800 mb-2">
+                            ¿Qué espacio o actividad deseas reservar? *
+                        </label>
+                        <select id="booking-place-select" onchange="updateBookingPreview()" class="w-full bg-white border border-gray-300 rounded-xl px-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <!-- Opciones pobladas dinámicamente con precios -->
+                        </select>
+                    </div>
+
+                    <!-- Tarjeta informativa del espacio elegido con Tarifario -->
+                    <div id="booking-step1-preview" class="bg-white rounded-xl p-5 border border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <!-- Contenido dinámico -->
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button onclick="goToBookingStep(2)" class="adaptive-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl shadow-sm transition flex items-center gap-2">
+                            <span>Siguiente: Elegir Horario</span>
+                            <i class="ph-bold ph-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PASO 2: FECHA, HORARIO Y ACOMPAÑANTES -->
+                <div id="booking-step-2" class="hidden space-y-6">
+                    <div class="bg-white p-4 rounded-xl border border-gray-200 flex items-center gap-3">
+                        <i class="ph-fill ph-clock text-emerald-600 text-2xl shrink-0"></i>
+                        <p class="text-sm text-gray-700">
+                            <strong>Guía Paso 2:</strong> Elige el día y un bloque horario disponible (los bloques en verde tienen cupos libres).
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="booking-date" class="block text-sm font-bold text-gray-800 mb-2">Fecha de asistencia *</label>
+                            <input type="date" id="booking-date" class="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label for="booking-guests" class="block text-sm font-bold text-gray-800 mb-2">Número de personas *</label>
+                            <select id="booking-guests" class="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="1">1 persona (Solo yo)</option>
+                                <option value="2">2 personas</option>
+                                <option value="4">Grupo pequeño (4 personas)</option>
+                                <option value="10">Equipo deportivo (Hasta 10 personas)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-800 mb-2">Selecciona un Bloque Horario *</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="time-slots-grid">
+                            <!-- Horarios generados por JS -->
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between pt-2">
+                        <button onclick="goToBookingStep(1)" class="adaptive-btn bg-white hover:bg-gray-50 text-gray-700 font-semibold px-5 py-3 rounded-xl border border-gray-300 transition flex items-center gap-2">
+                            <i class="ph-bold ph-arrow-left"></i>
+                            <span>Anterior</span>
+                        </button>
+                        <button onclick="goToBookingStep(3)" class="adaptive-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl shadow-sm transition flex items-center gap-2">
+                            <span>Siguiente: Ir al Pago</span>
+                            <i class="ph-bold ph-credit-card"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PASO 3: PAGO OBLIGATORIO DE LA RESERVA -->
+                <div id="booking-step-3" class="hidden space-y-6">
+                    <!-- Desglose Transparente de Costos y Resumen -->
+                    <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-4">
+                        <div class="flex items-center justify-between border-b border-gray-200 pb-2.5">
+                            <h3 class="font-bold text-lg text-gray-900">Detalle de Reserva y Desglose de Pago</h3>
+                            <span id="payment-rate-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">Tarifa Vecino</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" id="booking-summary-details">
+                            <!-- Detalles dinámicos -->
+                        </div>
+
+                        <!-- Desglose Económico en Soles -->
+                        <div id="booking-cost-breakdown" class="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2 text-sm">
+                            <!-- Se rellena dinámicamente -->
+                        </div>
+
+                        <!-- Estado de Permiso / Usuario -->
+                        <div id="booking-user-check" class="pt-1">
+                            <!-- Muestra si está logueado o si necesita permiso de familiar -->
+                        </div>
+                    </div>
+
+                    <!-- Selección Didáctica de Método de Pago -->
+                    <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-4">
+                        <div class="flex items-center gap-2">
+                            <i class="ph-fill ph-wallet text-emerald-600 text-xl"></i>
+                            <h4 class="font-bold text-gray-900">Elige tu Método de Pago Obligatorio *</h4>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="payment-methods-selector">
+                            <button type="button" onclick="selectPaymentMethod('yape')" id="pm-btn-yape" class="pm-option-btn p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-extrabold text-sm text-gray-900">Yape / Plin</span>
+                                    <i class="ph-fill ph-qr-code text-emerald-600 text-xl"></i>
+                                </div>
+                                <p class="text-xs text-gray-600 mt-1">Escaneo QR instantáneo</p>
+                            </button>
+
+                            <button type="button" onclick="selectPaymentMethod('tarjeta')" id="pm-btn-tarjeta" class="pm-option-btn p-3.5 rounded-xl border-2 border-gray-200 bg-white hover:border-emerald-400 text-left transition">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-extrabold text-sm text-gray-900">Tarjeta Débito/Crédito</span>
+                                    <i class="ph-fill ph-credit-card text-gray-600 text-xl"></i>
+                                </div>
+                                <p class="text-xs text-gray-600 mt-1">Visa, Mastercard, AMEX</p>
+                            </button>
+
+                            <button type="button" onclick="selectPaymentMethod('ventanilla')" id="pm-btn-ventanilla" class="pm-option-btn p-3.5 rounded-xl border-2 border-gray-200 bg-white hover:border-emerald-400 text-left transition">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-extrabold text-sm text-gray-900">Caja / Ventanilla</span>
+                                    <i class="ph-fill ph-buildings text-gray-600 text-xl"></i>
+                                </div>
+                                <p class="text-xs text-gray-600 mt-1">Código CIP (Plazo 2h)</p>
+                            </button>
+                        </div>
+
+                        <!-- PANEL INTERACTIVO DEL MÉTODO DE PAGO SELECCIONADO -->
+                        <div id="payment-method-details-box" class="bg-gray-50 border border-gray-200 rounded-xl p-4 sm:p-5">
+                            <!-- Se renderiza dinámicamente según Yape, Tarjeta o Ventanilla CIP -->
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row justify-between gap-3 pt-2">
+                        <button onclick="goToBookingStep(2)" class="adaptive-btn bg-white hover:bg-gray-50 text-gray-700 font-semibold px-5 py-3 rounded-xl border border-gray-300 transition flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-arrow-left"></i>
+                            <span>Cambiar Horario</span>
+                        </button>
+                        <button onclick="confirmFinalBooking()" id="btn-confirm-payment" class="adaptive-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-8 py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-lock-key text-xl"></i>
+                            <span id="btn-confirm-payment-text">Pagar y Generar Pase QR</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PASO 4: COMPROBANTE PAGADO Y PASE QR DIGITAL -->
+                <div id="booking-success-screen" class="hidden text-center bg-white rounded-2xl p-6 sm:p-8 border-2 border-emerald-500 space-y-5">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                        <i class="ph-fill ph-check-circle text-4xl"></i>
+                    </div>
+                    <div>
+                        <span class="bg-emerald-500 text-white text-xs font-extrabold px-3.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                            ESTADO: PAGADO &bull; VERIFICADO
+                        </span>
+                        <h3 class="text-2xl font-extrabold text-gray-900 mt-3">¡Pago Confirmado y Reserva Lista!</h3>
+                        <p class="text-gray-600 text-sm mt-1">Presenta este Pase QR Municipal en el ingreso del recinto.</p>
+                    </div>
+
+                    <!-- QR Vectorial Generado -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 max-w-xs mx-auto">
+                        <svg viewBox="0 0 100 100" class="w-36 h-36 mx-auto text-gray-900" fill="currentColor">
+                            <rect x="10" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                            <rect x="17" y="17" width="11" height="11"/>
+                            <rect x="65" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                            <rect x="72" y="17" width="11" height="11"/>
+                            <rect x="10" y="65" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                            <rect x="17" y="72" width="11" height="11"/>
+                            <rect x="45" y="15" width="10" height="10"/>
+                            <rect x="45" y="35" width="10" height="25"/>
+                            <rect x="15" y="45" width="20" height="10"/>
+                            <rect x="65" y="45" width="25" height="10"/>
+                            <rect x="45" y="70" width="15" height="15"/>
+                            <rect x="70" y="70" width="15" height="15"/>
+                        </svg>
+                        <p id="qr-ticket-code" class="font-mono font-bold text-sm text-emerald-700 mt-2">CP-2026-8841</p>
+                        <p id="qr-receipt-code" class="font-mono text-xs text-gray-500">Recibo Municipal: REC-009421</p>
+                    </div>
+
+                    <div id="qr-ticket-summary" class="text-sm text-gray-700 bg-gray-100 rounded-xl p-4 max-w-md mx-auto text-left space-y-1.5 border border-gray-200">
+                        <!-- Datos del ticket y pago -->
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3 pt-2">
+                        <button onclick="downloadSimulatedReceipt()" class="adaptive-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i class="ph-bold ph-download-simple text-lg"></i>
+                            <span>Descargar Comprobante</span>
+                        </button>
+                        <button onclick="resetBookingWizard()" class="adaptive-btn bg-gray-800 hover:bg-gray-900 text-white font-semibold px-5 py-3 rounded-xl transition">
+                            Hacer otra reserva
+                        </button>
+                    </div>
+                </div>
+
+                <!-- HISTORIAL DE MIS RESERVAS PAGADAS (Visible cuando hay reservas realizadas) -->
+                <div id="my-reservations-history" class="hidden mt-8 pt-6 border-t border-gray-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-extrabold text-gray-900 flex items-center gap-2">
+                            <i class="ph-fill ph-receipt text-emerald-600 text-xl"></i>
+                            <span>Mis Reservas y Comprobantes Pagados</span>
+                        </h4>
+                        <span id="reservations-count-badge" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">0 reservas</span>
+                    </div>
+                    <div id="reservations-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Tarjetas de reservas pagadas -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 3: RUTINAS AVANZADAS PARA ESPACIOS DEPORTIVOS
+         ===================================================================== -->
+    <section id="rutinas-section" class="bg-gray-100 py-14 sm:py-20 border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <span class="text-emerald-600 font-bold text-sm uppercase tracking-wider">Entrenamiento al Aire Libre</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-gray-900 mt-1">Rutinas Avanzadas en Parques</h2>
+                    <p class="text-gray-600 mt-2 max-w-2xl">
+                        Aprovecha al máximo las barras de calistenia, pistas de trote y zonas funcionales con rutinas guiadas y cronómetro en vivo.
+                    </p>
+                </div>
+
+                <!-- Filtro de Nivel -->
+                <div class="flex gap-2">
+                    <button onclick="filterRoutines('todos')" class="routine-filter-btn bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl text-sm transition">Todos</button>
+                    <button onclick="filterRoutines('Principiante')" class="routine-filter-btn bg-white text-gray-700 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">Principiante</button>
+                    <button onclick="filterRoutines('Intermedio')" class="routine-filter-btn bg-white text-gray-700 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">Intermedio</button>
+                    <button onclick="filterRoutines('Avanzado')" class="routine-filter-btn bg-white text-gray-700 border border-gray-300 font-medium px-4 py-2 rounded-xl text-sm transition">Avanzado</button>
+                </div>
+            </div>
+
+            <!-- Grid de Rutinas + Cronómetro Activo -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Tarjetas de Rutinas (8 columnas) -->
+                <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-5" id="routines-grid">
+                    <!-- Generadas por JS -->
+                </div>
+
+                <!-- Módulo Interactivo de Entrenamiento en Vivo (4 columnas) -->
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-gray-200 p-6 shadow-sm sticky top-24 space-y-5">
+                    <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="ph-fill ph-timer text-emerald-600 text-2xl"></i>
+                            <h3 class="font-bold text-gray-900">Cronómetro de Rutina</h3>
+                        </div>
+                        <span id="timer-level-badge" class="text-xs font-bold bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">Listo</span>
+                    </div>
+
+                    <div id="active-routine-info" class="space-y-2">
+                        <h4 id="timer-routine-title" class="font-extrabold text-lg text-gray-900">Calistenia Total en Barras</h4>
+                        <p id="timer-routine-place" class="text-xs text-gray-500 flex items-center gap-1">
+                            <i class="ph-fill ph-map-pin text-emerald-600"></i> Zona Calistenia - Parque Zonal
+                        </p>
+                    </div>
+
+                    <!-- Display del Temporizador -->
+                    <div class="bg-gray-100 rounded-2xl p-6 text-center border border-gray-200">
+                        <div id="timer-display" class="text-5xl font-mono font-extrabold text-gray-900 tracking-wider">00:45</div>
+                        <p id="timer-exercise-name" class="text-sm font-semibold text-emerald-700 mt-2">Ejercicio 1: Dominadas Pronas</p>
+                    </div>
+
+                    <!-- Controles del Cronómetro -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="startTimer()" id="btn-timer-start" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-1">
+                            <i class="ph-fill ph-play"></i> Iniciar
+                        </button>
+                        <button onclick="pauseTimer()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-1">
+                            <i class="ph-fill ph-pause"></i> Pausa
+                        </button>
+                        <button onclick="resetTimer()" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-1">
+                            <i class="ph-bold ph-arrow-counter-clockwise"></i> Reiniciar
+                        </button>
+                    </div>
+
+                    <!-- Lista de ejercicios de la rutina activa -->
+                    <div class="space-y-2 pt-2 border-t border-gray-200">
+                        <p class="text-xs font-bold uppercase text-gray-500">Secuencia de Ejercicios:</p>
+                        <ul id="timer-exercises-list" class="space-y-1.5 text-sm text-gray-700">
+                            <!-- Poblado por JS -->
+                        </ul>
+                    </div>
+
+                    <button onclick="saveCurrentRoutine()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-sm">
+                        <i class="ph-bold ph-bookmark-simple text-emerald-400"></i>
+                        <span>Guardar Rutina en mi Perfil</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         FOOTER INSTITUCIONAL COMPLETO (60% Blanco / 30% Gris / 10% Verde)
+         ===================================================================== -->
+    <footer class="bg-gray-100 text-gray-800 border-t border-gray-200 pt-14 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="adaptive-card bg-white rounded-2xl border border-gray-200 p-6 sm:p-10 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
+                    
+                    <!-- Columna 1: Marca Conecta Parques, Descripción y Redes Sociales (5 cols) -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-sm">
+                                <i class="ph-fill ph-tree text-2xl"></i>
+                            </div>
+                            <div>
+                                <span class="font-extrabold text-xl text-gray-900 block leading-none">Conecta Parques</span>
+                                <span class="text-xs font-semibold text-emerald-600">Plataforma Municipal &bull; Lima, Perú</span>
+                            </div>
+                        </div>
+
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Iniciativa municipal diseñada para acercar parques zonales, canchas deportivas y talleres recreativos a todos los vecinos y visitantes de forma inclusiva, transparente y segura.
+                        </p>
+
+                        <!-- Iconos SVG Interactivos de Redes Sociales -->
+                        <div class="pt-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-500 block mb-2.5">Síguenos en nuestras redes oficiales:</span>
+                            <div class="flex items-center gap-3">
+                                <!-- YouTube -->
+                                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); showToast('Abriendo canal oficial de YouTube: Conecta Parques TV')" aria-label="YouTube Conecta Parques"
+                                    class="adaptive-btn w-11 h-11 rounded-xl bg-gray-100 hover:bg-emerald-500 text-gray-700 hover:text-white border border-gray-200 hover:border-emerald-500 flex items-center justify-center transition shadow-sm group">
+                                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                                    </svg>
+                                </a>
+
+                                <!-- Facebook -->
+                                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); showToast('Abriendo página oficial de Facebook: Municipalidad - Conecta Parques')" aria-label="Facebook Conecta Parques"
+                                    class="adaptive-btn w-11 h-11 rounded-xl bg-gray-100 hover:bg-emerald-500 text-gray-700 hover:text-white border border-gray-200 hover:border-emerald-500 flex items-center justify-center transition shadow-sm group">
+                                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/>
+                                    </svg>
+                                </a>
+
+                                <!-- Instagram -->
+                                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); showToast('Abriendo perfil oficial de Instagram: @conectaparques.pe')" aria-label="Instagram Conecta Parques"
+                                    class="adaptive-btn w-11 h-11 rounded-xl bg-gray-100 hover:bg-emerald-500 text-gray-700 hover:text-white border border-gray-200 hover:border-emerald-500 flex items-center justify-center transition shadow-sm group">
+                                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna 2: Navegación Rápida (3 cols) -->
+                    <div class="lg:col-span-3 space-y-3">
+                        <h4 class="font-extrabold text-sm uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
+                            Explora la Plataforma
+                        </h4>
+                        <ul class="space-y-2.5 text-sm text-gray-600">
+                            <li>
+                                <a href="#mapa-section" class="hover:text-emerald-600 transition flex items-center gap-2 font-medium">
+                                    <i class="ph-bold ph-map-pin text-emerald-600"></i> Mapa de Parques y Zonas
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#reserva-section" class="hover:text-emerald-600 transition flex items-center gap-2 font-medium">
+                                    <i class="ph-bold ph-calendar-check text-emerald-600"></i> Reserva Didáctica (QR)
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#rutinas-section" class="hover:text-emerald-600 transition flex items-center gap-2 font-medium">
+                                    <i class="ph-bold ph-barbell text-emerald-600"></i> Rutinas Avanzadas
+                                </a>
+                            </li>
+                            <li>
+                                <button onclick="openManualModal()" class="hover:text-emerald-600 transition flex items-center gap-2 font-medium text-left">
+                                    <i class="ph-bold ph-book-open-text text-emerald-600"></i> Manual de Interacción
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Columna 3: Atención Ciudadana: Soporte, Contacto, Reportes y Legal (4 cols) -->
+                    <div class="lg:col-span-4 space-y-3">
+                        <h4 class="font-extrabold text-sm uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
+                            Atención Ciudadana y Ayuda
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                            <button onclick="openFooterServiceModal('soporte')" class="adaptive-btn flex items-center justify-between bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-400 px-3.5 py-2.5 rounded-xl text-left transition group">
+                                <span class="flex items-center gap-2.5 text-sm font-semibold text-gray-800 group-hover:text-emerald-800">
+                                    <i class="ph-fill ph-headset text-emerald-600 text-lg"></i> Soporte Técnico
+                                </span>
+                                <i class="ph-bold ph-caret-right text-gray-400 group-hover:text-emerald-600"></i>
+                            </button>
+
+                            <button onclick="openFooterServiceModal('contacto')" class="adaptive-btn flex items-center justify-between bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-400 px-3.5 py-2.5 rounded-xl text-left transition group">
+                                <span class="flex items-center gap-2.5 text-sm font-semibold text-gray-800 group-hover:text-emerald-800">
+                                    <i class="ph-fill ph-phone-call text-emerald-600 text-lg"></i> Contacto Municipal
+                                </span>
+                                <i class="ph-bold ph-caret-right text-gray-400 group-hover:text-emerald-600"></i>
+                            </button>
+
+                            <button onclick="openFooterServiceModal('reportes')" class="adaptive-btn flex items-center justify-between bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-400 px-3.5 py-2.5 rounded-xl text-left transition group">
+                                <span class="flex items-center gap-2.5 text-sm font-semibold text-gray-800 group-hover:text-emerald-800">
+                                    <i class="ph-fill ph-warning-octagon text-emerald-600 text-lg"></i> Reportes Vecinales
+                                </span>
+                                <span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Incidencias</span>
+                            </button>
+
+                            <button onclick="openFooterServiceModal('terminos')" class="adaptive-btn flex items-center justify-between bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-400 px-3.5 py-2.5 rounded-xl text-left transition group">
+                                <span class="flex items-center gap-2.5 text-sm font-semibold text-gray-800 group-hover:text-emerald-800">
+                                    <i class="ph-fill ph-shield-check text-emerald-600 text-lg"></i> Términos y Privacidad
+                                </span>
+                                <i class="ph-bold ph-caret-right text-gray-400 group-hover:text-emerald-600"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra Inferior de Derechos de Autor 2026 -->
+                <div class="mt-8 pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-gray-500">
+                    <p class="font-medium text-gray-700">
+                        &copy; 2026 <strong>Conecta Parques</strong> &bull; Todos los derechos reservados. Gerencia de Áreas Verdes y Deportes.
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <button onclick="openFooterServiceModal('terminos')" class="hover:text-emerald-600 underline">Política de Datos (Ley N° 29733)</button>
+                        <span class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sistema Operativo
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         MODAL 3: ATENCIÓN CIUDADANA (SOPORTE, CONTACTO, REPORTES Y TÉRMINOS)
+         ===================================================================== -->
+    <div id="footer-service-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden my-8">
+            <div class="bg-gray-100 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-emerald-500 text-white p-1.5 rounded-lg">
+                        <i id="footer-modal-icon" class="ph-bold ph-headset text-xl"></i>
+                    </div>
+                    <h3 id="footer-modal-title" class="font-extrabold text-lg text-gray-900">Atención Ciudadana</h3>
+                </div>
+                <button onclick="closeFooterServiceModal()" class="text-gray-500 hover:text-gray-800 p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Pestañas rápidas dentro del modal -->
+            <div class="grid grid-cols-4 border-b border-gray-200 bg-gray-50 text-xs font-bold">
+                <button onclick="switchFooterServiceTab('soporte')" id="f-tab-soporte" class="py-2.5 border-b-2 border-emerald-500 text-emerald-700 bg-white">Soporte</button>
+                <button onclick="switchFooterServiceTab('contacto')" id="f-tab-contacto" class="py-2.5 text-gray-600 hover:text-gray-900">Contacto</button>
+                <button onclick="switchFooterServiceTab('reportes')" id="f-tab-reportes" class="py-2.5 text-gray-600 hover:text-gray-900">Reportes</button>
+                <button onclick="switchFooterServiceTab('terminos')" id="f-tab-terminos" class="py-2.5 text-gray-600 hover:text-gray-900">Términos</button>
+            </div>
+
+            <div class="p-6" id="footer-modal-body">
+                <!-- Contenido dinámico según pestaña -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 1: REGISTRO E INICIO DE SESIÓN DIDÁCTICO (CON PERMISO FAMILIAR)
+         ===================================================================== -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden my-8">
+            <div class="bg-gray-100 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-user-circle-check text-emerald-600 text-2xl"></i>
+                    <h3 id="auth-modal-title" class="font-extrabold text-lg text-gray-900">Registro Rápido y Didáctico</h3>
+                </div>
+                <button onclick="closeAuthModal()" class="text-gray-500 hover:text-gray-800 p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 border-b border-gray-200 bg-gray-50">
+                <button onclick="switchAuthTab('register')" id="tab-register" class="py-3 font-bold text-sm border-b-2 border-emerald-500 text-emerald-700 bg-white">
+                    Crear Cuenta Nueva
+                </button>
+                <button onclick="switchAuthTab('login')" id="tab-login" class="py-3 font-semibold text-sm text-gray-600 hover:text-gray-900">
+                    Ya tengo cuenta
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div id="auth-feedback-box" class="hidden rounded-xl p-4 border text-sm">
+                    <div class="flex items-start gap-2.5">
+                        <i id="auth-feedback-icon" class="text-xl shrink-0 mt-0.5"></i>
+                        <div>
+                            <h4 id="auth-feedback-title" class="font-bold"></h4>
+                            <p id="auth-feedback-text" class="mt-0.5"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FORMULARIO DE REGISTRO -->
+                <form id="form-register" onsubmit="handleRegisterSubmit(event)" class="space-y-4" novalidate>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-800 mb-2">1. ¿Dónde vives? (Selecciona una opción) *</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="residency" value="vecino" checked onchange="toggleVisitorFields(false)" class="peer sr-only">
+                                <div class="p-3 rounded-xl border-2 border-gray-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 transition">
+                                    <div class="font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                                        <i class="ph-fill ph-house-line text-emerald-600"></i> Soy vecino del distrito
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-0.5">Acceso directo con tu DNI</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="residency" value="visitante" id="radio-visitante" onchange="toggleVisitorFields(true)" class="peer sr-only">
+                                <div class="p-3 rounded-xl border-2 border-gray-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 transition">
+                                    <div class="font-bold text-sm text-gray-900 flex items-center gap-1.5">
+                                        <i class="ph-fill ph-identification-badge text-emerald-600"></i> Soy de otro distrito
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-0.5">Requiere familiar residente</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="reg-name" class="block text-xs font-bold text-gray-700 mb-1">Nombre Completo *</label>
+                            <input type="text" id="reg-name" placeholder="Ej. María Mendoza" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="reg-dni" class="block text-xs font-bold text-gray-700 mb-1">Tu número de DNI (8 dígitos) *</label>
+                            <input type="text" id="reg-dni" maxlength="8" placeholder="Ej. 45891234" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-skill" class="block text-xs font-bold text-gray-700 mb-1">¿Qué tan cómodo te sientes usando plataformas web?</label>
+                        <select id="reg-skill" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="facil">Prefiero textos grandes y guía paso a paso (Modo Fácil)</option>
+                            <option value="tech" selected>Me manejo bien con la tecnología (Modo Ágil)</option>
+                        </select>
+                    </div>
+
+                    <!-- CAMPOS DINÁMICOS PARA OTROS DISTRITOS -->
+                    <div id="visitor-family-fields" class="hidden bg-gray-100 border border-gray-300 rounded-xl p-4 space-y-3">
+                        <div class="flex items-start gap-2 text-xs text-gray-800">
+                            <i class="ph-fill ph-shield-check text-emerald-600 text-lg shrink-0"></i>
+                            <p><strong>Permiso por Vínculo Familiar:</strong> Ingresa los datos de tu familiar que reside en el distrito para autorizar tus reservas.</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="fam-dni" class="block text-xs font-bold text-gray-700 mb-1">DNI o Código del Familiar *</label>
+                                <input type="text" id="fam-dni" maxlength="8" placeholder="8 dígitos del familiar" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label for="fam-name" class="block text-xs font-bold text-gray-700 mb-1">Nombre del Familiar Residente *</label>
+                                <input type="text" id="fam-name" placeholder="Ej. Carlos Mendoza" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl shadow-sm transition">
+                        Completar Registro
+                    </button>
+                </form>
+
+                <!-- FORMULARIO DE INICIO DE SESIÓN -->
+                <form id="form-login" onsubmit="handleLoginSubmit(event)" class="hidden space-y-4" novalidate>
+                    <p class="text-xs text-gray-600 bg-gray-100 p-3 rounded-xl">
+                        Ingresa tu número de DNI registrado para cargar tus reservas, rutinas guardadas y permisos.
+                    </p>
+                    <div>
+                        <label for="login-dni" class="block text-xs font-bold text-gray-700 mb-1">Número de DNI (8 dígitos) *</label>
+                        <input type="text" id="login-dni" maxlength="8" placeholder="Ej. 45891234" class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl shadow-sm transition">
+                        Ingresar a Conecta Parques
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: MANUAL DE INTERACCIÓN AL USUARIO (POR SEGMENTO)
+         ===================================================================== -->
+    <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full border border-gray-200 shadow-2xl overflow-hidden my-8">
+            <div class="bg-gray-100 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-emerald-500 text-white p-1.5 rounded-lg">
+                        <i class="ph-bold ph-book-open-text text-xl"></i>
+                    </div>
+                    <h3 class="font-extrabold text-lg text-gray-900">Manual de Interacción al Usuario</h3>
+                </div>
+                <button onclick="closeManualModal()" class="text-gray-500 hover:text-gray-800 p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap border-b border-gray-200 bg-gray-50 px-4 pt-3 gap-2">
+                <button onclick="switchManualTab('facil')" id="man-tab-facil" class="manual-tab-btn px-4 py-2 rounded-t-xl font-bold text-xs sm:text-sm bg-white border-t border-x border-gray-200 text-emerald-700">
+                    1. Vecinos (Modo Fácil)
+                </button>
+                <button onclick="switchManualTab('tech')" id="man-tab-tech" class="manual-tab-btn px-4 py-2 rounded-t-xl font-semibold text-xs sm:text-sm text-gray-600 hover:text-gray-900">
+                    2. Vecinos Tech
+                </button>
+                <button onclick="switchManualTab('visitante')" id="man-tab-visitante" class="manual-tab-btn px-4 py-2 rounded-t-xl font-semibold text-xs sm:text-sm text-gray-600 hover:text-gray-900">
+                    3. Otros Distritos
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5" id="manual-content-body">
+                <!-- Contenido dinámico según la pestaña seleccionada -->
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end">
+                <button onclick="closeManualModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2.5 rounded-xl transition">
+                    ¡Entendido, gracias!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         TOAST DE NOTIFICACIÓN GLOBAL (CONFIRMACIONES LIMPIAS)
+         ===================================================================== -->
+    <div id="toast-notification" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-gray-900 text-white px-5 py-4 rounded-2xl shadow-xl border border-gray-700 flex items-center gap-3 transition-all">
+        <i id="toast-icon" class="ph-fill ph-check-circle text-emerald-400 text-2xl shrink-0"></i>
+        <p id="toast-message" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- Enlace al archivo JavaScript externo -->
+    <script src="app.js"></script>
+</body>
+</html>
